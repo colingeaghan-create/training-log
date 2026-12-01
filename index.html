@@ -132,6 +132,7 @@
     align-items: flex-start;
     gap: 12px;
   }
+  .ex-head > div:first-child { flex: 1; min-width: 0; }
   .ex-name { font-weight: 600; font-size: 16.5px; letter-spacing: -0.01em; }
   .ex-target { color: var(--text-dim); font-size: 12.5px; margin-top: 3px; font-weight: 500; }
   .check-btn {
@@ -201,6 +202,40 @@
     line-height: 1.45;
     white-space: pre-wrap;
   }
+  .swap-row { display: flex; gap: 14px; margin-top: 8px; }
+  .swap-link {
+    background: none; border: none; padding: 2px 0; color: var(--text-dim);
+    font-family: var(--sans); font-size: 12.5px; font-weight: 600; text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .swap-form { gap: 8px; margin-top: 8px; align-items: center; }
+  .swap-input {
+    flex: 1; min-width: 0; background: var(--card-hi); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; font-family: var(--sans); font-size: 16px; color: var(--text);
+  }
+  .swap-input:focus { outline: none; border-color: var(--ink); background: #fff; }
+  .swap-apply {
+    background: var(--ink); color: #fff; border: none; border-radius: 999px;
+    padding: 10px 16px; font-family: var(--sans); font-size: 14px; font-weight: 600;
+  }
+  .pr-badge {
+    display: inline-block; background: var(--ink); color: #fff; border-radius: 999px;
+    padding: 1px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: 1px;
+  }
+  .h-swap { color: var(--text-dim); font-size: 12px; }
+  .week-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: -4px 0 14px; padding: 10px 14px; background: rgba(255,255,255,0.7);
+    border: 1px solid var(--border); border-radius: 999px;
+  }
+  .week-strip-label { font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+  .week-strip-dots { display: flex; gap: 6px; }
+  .wk-dot {
+    width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-dim);
+    border: 1px solid var(--border); background: #fff;
+  }
+  .wk-dot.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .week-note {
     display: block;
     background: var(--blue-bg);
@@ -322,7 +357,6 @@ const PROGRAM = {
     exercises: [
       { name: "Back Squat", target: "4 × 5-8", start: "90 lbs", prog: "Primary quad lift - push the last 1-2 reps of your final set to true failure; add 5-10 lbs once all sets hit 8 clean reps" },
       { name: "Leg Press", target: "3 × 8-10", start: "290 lbs", fresh: true, prog: "Second heavy quad movement - drive through full range, take the last set to failure" },
-      { name: "Walking Lunges", target: "3 × 10-12/leg", start: "20 lb DBs", prog: "Add reps before weight; keep torso upright" },
       { name: "Leg Extension", target: "3 × 12-15", start: "70 lbs", prog: "Isolation finisher - squeeze hard at the top, failure on the last set" },
       { name: "Lying/Seated Leg Curl", target: "3 × 12-15", start: "95 lbs", prog: "Full stretch at the bottom, controlled squeeze at the top" },
       { name: "Standing Calf Raise", target: "4 × 12-15", start: "90 lbs", prog: "Full stretch and a pause at the top; push the last set to failure" }
@@ -371,7 +405,6 @@ const PROGRAM = {
       { name: "Single-Arm Cable Row", target: "3 × 12-15", start: "50 lbs", prog: "Isolation finisher - failure on the last set" },
       { name: "EZ Bar Curl", target: "3 × 8-10", start: "60 lbs", fresh: true, prog: "Primary biceps lift this day - strict form, no swinging" },
       { name: "Hammer Curl", target: "3 × 12-15", start: "25 lb DBs", prog: "Finisher - push to failure on the last set" },
-      { name: "Decline Crunch", target: "3 × 12-15", start: "Bodyweight (0 lbs added)", prog: "Curl up slowly and squeeze the abs; hold a plate on your chest once 15 clean reps feels easy" },
       { name: "Hanging Leg Raises", target: "3 × 10-15", start: "Bodyweight (0 lbs added)", prog: "Controlled - no swinging" }
     ],
     finisher: null,
@@ -390,7 +423,7 @@ const PROGRAM = {
       "World's greatest stretch - 5 each side (open hips)"
     ],
     exercises: [
-      { name: "Romanian Deadlift", target: "4 × 6-8", start: "100 lbs", prog: "Primary hamstring/glute lift - feel the stretch, push the final set to true failure" },
+      { name: "Trap Bar Deadlift - Light Day", target: "3 × 8-10", start: "95 lbs", prog: "Second deadlift day of the week, so lighter and higher reps than Day 3 - controlled lowering, take the last set to failure with good form" },
       { name: "Hip Thrust", target: "3 × 8-10", start: "115 lbs", prog: "Squeeze the glutes hard at the top of every rep" },
       { name: "Bulgarian Split Squat", target: "3 × 8-10/leg", start: "25 lb DBs", fresh: true, prog: "Full range, control the descent" },
       { name: "Lying/Seated Leg Curl", target: "3 × 12-15", start: "95 lbs", prog: "Isolation - full squeeze at the top" },
@@ -516,6 +549,89 @@ function escapeHtml(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+function localDateStr(d) {
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function todayLocal() { return localDateStr(new Date()); }
+
+// Which of this week's (Mon-Sun) days have been logged in the current program.
+function weekDone() {
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  const s = localDateStr(start), e = localDateStr(end);
+  const done = new Set();
+  state.history.forEach(h => {
+    if (h.program === PROGRAM_VERSION && h.date >= s && h.date <= e && PROGRAM[h.day]) done.add(h.day);
+  });
+  return done;
+}
+
+// Personal records: a session is a PR for a lift when its best set beats every
+// earlier session of that lift (estimated 1RM for weighted sets, reps for
+// bodyweight). The first time you ever log a lift is never marked a PR.
+function bestSetValue(e) {
+  let best = null;
+  e.sets.forEach(s => {
+    const w = parseFloat(s.weight), r = parseFloat(s.reps);
+    if (isNaN(r) || r <= 0) return;
+    const x = (!isNaN(w) && w > 0) ? { v: w * (1 + r / 30), k: "w" } : { v: r, k: "r" };
+    if (!best || x.v > best.v) best = x;
+  });
+  return best;
+}
+function computePRs() {
+  const prs = new Set();
+  const bestSoFar = {};
+  state.history.forEach((h, i) => {
+    h.exercises.forEach(e => {
+      const b = bestSetValue(e);
+      if (!b) return;
+      if (!bestSoFar[e.name]) bestSoFar[e.name] = {};
+      const prev = bestSoFar[e.name][b.k];
+      // must beat the previous best by 4% so tiny bumps do not each count as a PR
+      if (prev !== undefined && b.v > prev * 1.04) prs.add(i + "|" + e.name);
+      if (prev === undefined || b.v > prev) bestSoFar[e.name][b.k] = b.v;
+    });
+  });
+  return prs;
+}
+
+// Swaps: replace an exercise for the current session only. Everything typed
+// for that slot is keyed by the ORIGINAL exercise name; the swapped name is
+// what gets logged. Cleared when the workout is saved.
+function getSwap(dayName, slot) {
+  return (state.drafts && state.drafts[dayName] && state.drafts[dayName].__swaps && state.drafts[dayName].__swaps[slot]) || "";
+}
+function setSwap(dayName, slot, newName) {
+  if (!state.drafts) state.drafts = {};
+  if (!state.drafts[dayName]) state.drafts[dayName] = {};
+  if (!state.drafts[dayName].__swaps) state.drafts[dayName].__swaps = {};
+  if (newName) state.drafts[dayName].__swaps[slot] = newName;
+  else delete state.drafts[dayName].__swaps[slot];
+  // typed sets / check state belonged to the old exercise
+  delete state.drafts[dayName][slot];
+  if (state.drafts[dayName].__checked) delete state.drafts[dayName].__checked[slot];
+}
+function allKnownExerciseNames() {
+  const names = new Set();
+  Object.values(PROGRAM).forEach(d => d.exercises.forEach(e => names.add(e.name)));
+  state.history.forEach(h => h.exercises.forEach(e => names.add(e.name)));
+  return [...names].sort();
+}
+
+function getDraftChecked(dayName, exName) {
+  return !!(state.drafts && state.drafts[dayName] && state.drafts[dayName].__checked && state.drafts[dayName].__checked[exName]);
+}
+function setDraftChecked(dayName, exName, val) {
+  if (!state.drafts) state.drafts = {};
+  if (!state.drafts[dayName]) state.drafts[dayName] = {};
+  if (!state.drafts[dayName].__checked) state.drafts[dayName].__checked = {};
+  if (val) state.drafts[dayName].__checked[exName] = true;
+  else delete state.drafts[dayName].__checked[exName];
+}
 function getDraftNotes(dayName) {
   return (state.drafts && state.drafts[dayName] && state.drafts[dayName].__notes) || "";
 }
@@ -533,6 +649,9 @@ function clearDraftsForDay(dayName) {
 // Builds the blue "last week" note: what you actually logged last time, plus
 // what to do this week based on those numbers.
 function buildWeeklyNote(ex, last, suggestion, lastAny) {
+  if (!last && ex._swappedFrom) {
+    return `<div class="week-note">Swapped in for ${escapeHtml(ex._swappedFrom)}. Enter your weights and we'll track this lift from here.</div>`;
+  }
   if (!last && ex.fresh && lastAny && lastAny.sets.length) {
     const old = lastAny.sets.map(s => `${s.weight || "?"}×${s.reps || "?"}`).join(", ");
     return `<div class="week-note">Before: ${old}. This program uses a lower rep range, so start at ${ex.start.replace(/[^0-9.]/g, "") ? ex.start : "the weight shown"} and we'll track from here.</div>`;
@@ -663,8 +782,10 @@ function buildSparkline(points) {
 }
 
 function render() {
+  const doneDays = weekDone();
   document.querySelectorAll(".tab").forEach(t => {
     t.classList.toggle("active", t.dataset.day === activeDay);
+    t.textContent = t.dataset.day + (doneDays.has(t.dataset.day) ? " ✓" : "");
   });
 
   const dayData = PROGRAM[activeDay];
@@ -678,6 +799,15 @@ function render() {
   title.textContent = dayData.label;
   main.appendChild(title);
 
+  const dayKeys = Object.keys(PROGRAM);
+  const strip = document.createElement("div");
+  strip.className = "week-strip";
+  strip.innerHTML = `
+    <div class="week-strip-label">This week · ${doneDays.size} of ${dayKeys.length} done</div>
+    <div class="week-strip-dots">${dayKeys.map((d, i) => `<span class="wk-dot ${doneDays.has(d) ? "on" : ""}">${i + 1}</span>`).join("")}</div>
+  `;
+  main.appendChild(strip);
+
   if (dayData.warmup && dayData.warmup.length) {
     const wu = document.createElement("div");
     wu.className = "section-block";
@@ -688,7 +818,10 @@ function render() {
     main.appendChild(wu);
   }
 
-  dayData.exercises.forEach((ex, idx) => {
+  dayData.exercises.forEach((baseEx, idx) => {
+    const slot = baseEx.name;
+    const swapName = getSwap(activeDay, slot);
+    const ex = swapName ? Object.assign({}, baseEx, { name: swapName, fresh: false, _swappedFrom: slot }) : baseEx;
     // "fresh" lifts changed rep range in the new program, so old-program logs
     // don't drive the suggestion; the program's own starting weight does.
     const lastAny = getLastLog(ex.name, false);
@@ -697,6 +830,7 @@ function render() {
     const card = document.createElement("div");
     card.className = "exercise-card";
     card.dataset.exName = ex.name;
+    card.dataset.slot = slot;
 
     // Set count always comes from this exercise's own prescribed target (e.g.
     // "4 × 5-8" -> 4 sets, "2 × 12-15" -> 2 sets) - never from how many sets
@@ -722,7 +856,7 @@ function render() {
       const lastWeights = last.sets.map(s => parseFloat(s.weight)).filter(n => !isNaN(n));
       if (lastWeights.length) startingWeight = lastWeights[lastWeights.length - 1];
     }
-    if (startingWeight === "") {
+    if (startingWeight === "" && !swapName) {
       // Grab just the FIRST number in the starting text (e.g. "10-15 lb DBs"
       // -> "10"). Stripping all non-digits used to concatenate range numbers
       // together (e.g. "10-15" became "1015").
@@ -732,7 +866,7 @@ function render() {
 
     let setsHtml = "";
     if (ex.cardio) {
-      const draftSet = getDraftSet(activeDay, ex.name, 0) || {};
+      const draftSet = getDraftSet(activeDay, slot, 0) || {};
       const val1 = draftSet.weight !== undefined ? draftSet.weight : "";
       const val2 = draftSet.reps !== undefined ? draftSet.reps : "";
       setsHtml = `
@@ -748,7 +882,7 @@ function render() {
         </div>`;
     } else {
       for (let s = 0; s < numSets; s++) {
-        const draftSet = getDraftSet(activeDay, ex.name, s);
+        const draftSet = getDraftSet(activeDay, slot, s);
         const lastSet = last && last.sets[s] ? last.sets[s] : null;
         const wtValue = (draftSet && draftSet.weight !== undefined && draftSet.weight !== "") ? draftSet.weight : startingWeight;
         const repsValue = (draftSet && draftSet.reps !== undefined) ? draftSet.reps : "";
@@ -768,9 +902,17 @@ function render() {
     card.innerHTML = `
       <div class="ex-head">
         <div>
-          <div class="ex-name">${ex.name}</div>
-          <div class="ex-target">${ex.target} · starting ${ex.start}</div>
+          <div class="ex-name">${escapeHtml(ex.name)}</div>
+          <div class="ex-target">${swapName ? escapeHtml(ex.target) + " · swapped in for " + escapeHtml(slot) : escapeHtml(ex.target) + " · starting " + escapeHtml(ex.start)}</div>
           ${weekNoteHtml}
+          <div class="swap-row">
+            <button class="swap-link" data-act="swap">Swap exercise</button>
+            ${swapName ? '<button class="swap-link" data-act="undo">Undo swap</button>' : ""}
+          </div>
+          <div class="swap-form" style="display:none;">
+            <input class="swap-input" list="exNames" placeholder="Type or pick an exercise">
+            <button class="swap-apply">Use</button>
+          </div>
         </div>
         <button class="check-btn" data-idx="${idx}">✓</button>
       </div>
@@ -778,9 +920,36 @@ function render() {
     `;
     main.appendChild(card);
 
-    card.querySelector(".check-btn").onclick = (e) => {
-      card.classList.toggle("done");
-      e.target.classList.toggle("checked");
+    const checkBtn = card.querySelector(".check-btn");
+    if (getDraftChecked(activeDay, slot)) {
+      card.classList.add("done");
+      checkBtn.classList.add("checked");
+    }
+    checkBtn.onclick = async () => {
+      const nowDone = card.classList.toggle("done");
+      checkBtn.classList.toggle("checked", nowDone);
+      setDraftChecked(activeDay, slot, nowDone);
+      await saveState();
+    };
+
+    const swapForm = card.querySelector(".swap-form");
+    card.querySelector('[data-act="swap"]').onclick = () => {
+      const open = swapForm.style.display === "none";
+      swapForm.style.display = open ? "flex" : "none";
+      if (open) swapForm.querySelector(".swap-input").focus();
+    };
+    const undoBtn = card.querySelector('[data-act="undo"]');
+    if (undoBtn) undoBtn.onclick = async () => {
+      setSwap(activeDay, slot, "");
+      await saveState();
+      render();
+    };
+    card.querySelector(".swap-apply").onclick = async () => {
+      const v = swapForm.querySelector(".swap-input").value.trim();
+      if (!v) return;
+      setSwap(activeDay, slot, v === slot ? "" : v);
+      await saveState();
+      render();
     };
 
     // Persist every keystroke to the draft so a re-render (etc.,
@@ -788,18 +957,23 @@ function render() {
     card.querySelectorAll(".wt-input").forEach(inp => {
       inp.oninput = async () => {
         const s = parseInt(inp.dataset.set, 10);
-        updateDraft(activeDay, ex.name, s, "weight", inp.value);
+        updateDraft(activeDay, slot, s, "weight", inp.value);
         await saveState();
       };
     });
     card.querySelectorAll(".reps-input").forEach(inp => {
       inp.oninput = async () => {
         const s = parseInt(inp.dataset.set, 10);
-        updateDraft(activeDay, ex.name, s, "reps", inp.value);
+        updateDraft(activeDay, slot, s, "reps", inp.value);
         await saveState();
       };
     });
   });
+
+  const dl = document.createElement("datalist");
+  dl.id = "exNames";
+  dl.innerHTML = allKnownExerciseNames().map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
+  main.appendChild(dl);
 
   if (dayData.finisher) {
     const fin = document.createElement("div");
@@ -870,7 +1044,11 @@ async function handleSave() {
         const reps = repsInput ? repsInput.value : "";
         if (wt || reps) sets.push({ weight: wt, reps: reps });
       });
-      if (sets.length) exercises.push({ name, sets });
+      if (sets.length) {
+        const rec = { name, sets };
+        if (card.dataset.slot && card.dataset.slot !== name) rec.swappedFrom = card.dataset.slot;
+        exercises.push(rec);
+      }
     });
 
     if (!exercises.length) {
@@ -879,7 +1057,7 @@ async function handleSave() {
     }
 
     const entry = {
-      date: new Date().toISOString().slice(0, 10),
+      date: todayLocal(),
       day: activeDay,
       label: dayData.label,
       program: PROGRAM_VERSION,
@@ -896,7 +1074,10 @@ async function handleSave() {
     if (!result.ok) {
       showToast("Save failed: " + (result.error || "unknown error"), true);
     } else {
-      showToast("Saved ✓", false);
+      const prs = computePRs();
+      const lastIdx = state.history.length - 1;
+      const prNames = entry.exercises.filter(e => prs.has(lastIdx + "|" + e.name)).map(e => e.name);
+      showToast("Saved ✓" + (prNames.length ? " · New PR: " + prNames.slice(0, 2).join(", ") + (prNames.length > 2 ? " +" + (prNames.length - 2) : "") : ""), false);
     }
 
     // reset inputs
@@ -936,9 +1117,11 @@ let showingHistory = false;
 let historySubTab = "log"; // "log" | "trends" | "notes"
 
 function renderHistoryItemView(item, h, index) {
+  const prSet = computePRs();
   const exLines = h.exercises.map(e => {
     const setStr = e.sets.map(s => `${s.weight || "?"}×${s.reps || "?"}`).join(", ");
-    return `<div class="h-ex">${e.name}: ${setStr}</div>`;
+    const isPR = prSet.has(index + "|" + e.name);
+    return `<div class="h-ex">${escapeHtml(e.name)}: ${setStr}${isPR ? ' <span class="pr-badge">PR</span>' : ""}${e.swappedFrom ? ' <span class="h-swap">(in for ' + escapeHtml(e.swappedFrom) + ')</span>' : ""}</div>`;
   }).join("");
   item.innerHTML = `
     <div class="h-date">${h.date}</div>
@@ -975,12 +1158,12 @@ function renderHistoryItemEdit(item, h, index) {
         <input type="number" inputmode="numeric" class="edit-reps" data-ex="${exIdx}" data-set="${sIdx}" value="${s.reps || ''}">
       </div>
     `).join("");
-    return `<div class="edit-ex-block"><div class="edit-ex-name">${e.name}</div>${setsHtml}</div>`;
+    return `<div class="edit-ex-block"><div class="edit-ex-name">${escapeHtml(e.name)}</div>${setsHtml}</div>`;
   }).join("");
 
   item.innerHTML = `
-    <div class="h-date">${h.date}</div>
-    <div class="h-day">${h.label}</div>
+    <div class="edit-ex-block" style="margin-top:0; padding-top:0; border-top:none;"><div class="edit-ex-name">Date</div><input type="date" class="notes-field edit-date" style="min-height:0; height:46px;" value="${escapeHtml(h.date)}"></div>
+    <div class="h-day">${escapeHtml(h.label)}</div>
     ${exEditHtml}
     <div class="edit-ex-block"><div class="edit-ex-name">Notes</div><textarea class="notes-field edit-notes">${escapeHtml(h.notes || "")}</textarea></div>
     <div style="display:flex; gap:8px; margin-top:12px;">
@@ -1002,13 +1185,21 @@ function renderHistoryItemEdit(item, h, index) {
       const v = notesEdit.value.trim();
       if (v) h.notes = v; else delete h.notes;
     }
+    const dateEdit = item.querySelector(".edit-date");
+    const dateChanged = dateEdit && /^\d{4}-\d{2}-\d{2}$/.test(dateEdit.value) && dateEdit.value !== h.date;
+    if (dateChanged) {
+      h.date = dateEdit.value;
+      // Keep history in date order (stable sort keeps same-day entries in place)
+      // so "last time" notes and weight suggestions use the truly latest session.
+      state.history.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    }
     const r = await saveState();
     if (!r.ok) {
       showToast("Save failed: " + (r.error || "unknown error"), true);
       return;
     }
     showToast("History updated ✓", false);
-    renderHistoryItemView(item, h, index);
+    if (dateChanged) renderHistory(); else renderHistoryItemView(item, h, index);
   };
 }
 
@@ -1070,7 +1261,7 @@ function renderHistoryTrends(main) {
     const diff = latest - first;
     const diffText = diff > 0 ? `+${diff} lbs since first log` : diff < 0 ? `${diff} lbs since first log` : "steady";
     card.innerHTML = `
-      <div class="trend-name">${t.name}</div>
+      <div class="trend-name">${escapeHtml(t.name)}</div>
       <div class="trend-meta">${t.points.length} sessions logged · ${diffText}</div>
       ${buildSparkline(t.points)}
     `;
