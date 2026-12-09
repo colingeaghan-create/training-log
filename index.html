@@ -282,6 +282,15 @@
   .edit-ex-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
   .edit-ex-block .edit-ex-name { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
   .empty { color: var(--text-dim); text-align: center; padding: 48px 20px; font-size: 14.5px; line-height: 1.5; }
+  .unsaved-banner { margin: 10px 22px 0; padding: 12px 14px; border-radius: 16px; background: #fff4d6; border: 1px solid #e0b64a; color: #5c4300; font-size: 13px; line-height: 1.4; display: none; position: relative; z-index: 2; }
+  .unsaved-banner.show { display: block; }
+  .unsaved-banner.old { background: #fde4e0; border-color: #d9776b; color: #7a1f14; }
+  .unsaved-banner b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .unsaved-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .unsaved-actions button { flex: 1; border-radius: 999px; padding: 9px 12px; font-family: var(--sans); font-size: 13px; font-weight: 600; border: 1px solid rgba(0,0,0,0.2); background: transparent; color: inherit; }
+  .unsaved-actions button.primary { background: #1d1d1b; color: #fff; border-color: #1d1d1b; }
+  @keyframes savePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,182,74,0.7); } 50% { box-shadow: 0 0 0 9px rgba(224,182,74,0); } }
+  #saveBtn.needs-save { animation: savePulse 1.6s infinite; }
   .toast {
     position: fixed;
     bottom: 100px;
@@ -333,6 +342,8 @@
 </header>
 
 <div class="tabs" id="tabs"></div>
+
+<div class="unsaved-banner" id="unsavedBanner"></div>
 
 <main id="main"></main>
 
@@ -535,15 +546,65 @@ function buildTabs() {
 // switches, etc.), which would normally wipe anything you've typed but not
 // yet saved. These helpers persist every keystroke to state.drafts so a
 // rebuild can restore exactly what was there.
+function touchDraft(dayName) {
+  if (!state.drafts) state.drafts = {};
+  if (!state.drafts[dayName]) state.drafts[dayName] = {};
+  if (!state.drafts[dayName].__date) state.drafts[dayName].__date = todayLocal();
+}
+function dayHasDraft(dayName) {
+  const d = state.drafts && state.drafts[dayName];
+  if (!d) return false;
+  if (d.__notes && String(d.__notes).trim()) return true;
+  if (d.__checked && Object.keys(d.__checked).length) return true;
+  return Object.keys(d).some(k => !k.startsWith("__") && Array.isArray(d[k]) && d[k].some(x => x && (x.weight || x.reps)));
+}
+function unsavedDays() {
+  return Object.keys(PROGRAM).filter(dayHasDraft);
+}
+function fmtDate(ds) {
+  const [y, m, d] = ds.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+function refreshUnsaved() {
+  const banner = document.getElementById("unsavedBanner");
+  const saveBtn = document.getElementById("saveBtn");
+  if (!banner || !saveBtn) return;
+  Object.keys(state.drafts || {}).forEach(d => { if (state.drafts[d] && state.drafts[d].__date && !dayHasDraft(d)) delete state.drafts[d].__date; });
+  const days = unsavedDays();
+  const curHas = days.includes(activeDay);
+  saveBtn.classList.toggle("needs-save", curHas && !showingHistory);
+  if (!days.length || showingHistory) { banner.className = "unsaved-banner"; banner.innerHTML = ""; return; }
+  // prefer the current day, else the oldest unsaved one
+  const day = curHas ? activeDay : days[0];
+  const date = (state.drafts[day].__date) || todayLocal();
+  const old = date < todayLocal();
+  // only nag on the current day if it's from an earlier date; otherwise the pulsing button is enough
+  if (curHas && !old) { banner.className = "unsaved-banner"; banner.innerHTML = ""; return; }
+  banner.className = "unsaved-banner show" + (old ? " old" : "");
+  banner.innerHTML = `<b>${old ? "Unsaved workout from " + fmtDate(date) : "Unsaved workout"}</b>${day} has entries that were never saved. ${old ? "Save it now and it'll be logged on the right date." : ""}
+    <div class="unsaved-actions"><button class="primary" id="ubSave">${day === activeDay ? "Save now" : "Open " + day}</button><button id="ubDiscard">Discard</button></div>`;
+  document.getElementById("ubSave").onclick = () => {
+    if (day !== activeDay) { activeDay = day; state.lastDay = day; render(); saveState(); window.scrollTo(0, document.body.scrollHeight); }
+    else handleSave();
+  };
+  document.getElementById("ubDiscard").onclick = async () => {
+    if (!confirm("Discard the unsaved " + day + " entries? This can't be undone.")) return;
+    clearDraftsForDay(day);
+    await saveState();
+    render();
+  };
+}
 function getDraftSet(dayName, exName, setIdx) {
   return state.drafts?.[dayName]?.[exName]?.[setIdx] || null;
 }
 function updateDraft(dayName, exName, setIdx, field, value) {
+  touchDraft(dayName);
   if (!state.drafts) state.drafts = {};
   if (!state.drafts[dayName]) state.drafts[dayName] = {};
   if (!state.drafts[dayName][exName]) state.drafts[dayName][exName] = [];
   if (!state.drafts[dayName][exName][setIdx]) state.drafts[dayName][exName][setIdx] = {};
   state.drafts[dayName][exName][setIdx][field] = value;
+  refreshUnsaved();
 }
 function escapeHtml(s) {
   return String(s == null ? "" : s)
@@ -626,11 +687,13 @@ function getDraftChecked(dayName, exName) {
   return !!(state.drafts && state.drafts[dayName] && state.drafts[dayName].__checked && state.drafts[dayName].__checked[exName]);
 }
 function setDraftChecked(dayName, exName, val) {
+  touchDraft(dayName);
   if (!state.drafts) state.drafts = {};
   if (!state.drafts[dayName]) state.drafts[dayName] = {};
   if (!state.drafts[dayName].__checked) state.drafts[dayName].__checked = {};
   if (val) state.drafts[dayName].__checked[exName] = true;
   else delete state.drafts[dayName].__checked[exName];
+  refreshUnsaved();
 }
 function getDraftNotes(dayName) {
   return (state.drafts && state.drafts[dayName] && state.drafts[dayName].__notes) || "";
@@ -644,6 +707,7 @@ function getLastNoteForDay(dayName) {
 }
 function clearDraftsForDay(dayName) {
   if (state.drafts) delete state.drafts[dayName];
+  if (typeof refreshUnsaved === 'function') refreshUnsaved();
 }
 
 // Builds the blue "last week" note: what you actually logged last time, plus
@@ -930,6 +994,10 @@ function render() {
       checkBtn.classList.toggle("checked", nowDone);
       setDraftChecked(activeDay, slot, nowDone);
       await saveState();
+      if (nowDone && document.querySelectorAll(".exercise-card:not(.done)").length === 0) {
+        showToast("All exercises done - tap Save Workout", false);
+        const sb = document.getElementById("saveBtn"); if (sb) sb.scrollIntoView({ block: "nearest" });
+      }
     };
 
     const swapForm = card.querySelector(".swap-form");
@@ -1011,9 +1079,12 @@ function render() {
   notesEl.oninput = async () => {
     if (!state.drafts) state.drafts = {};
     if (!state.drafts[activeDay]) state.drafts[activeDay] = {};
+    touchDraft(activeDay);
     state.drafts[activeDay].__notes = notesEl.value;
+    refreshUnsaved();
     await saveState();
   };
+  refreshUnsaved();
 }
 
 function showToast(msg, isError) {
@@ -1056,8 +1127,9 @@ async function handleSave() {
       return;
     }
 
+    const draftDate = (state.drafts && state.drafts[activeDay] && state.drafts[activeDay].__date) || todayLocal();
     const entry = {
-      date: todayLocal(),
+      date: draftDate,
       day: activeDay,
       label: dayData.label,
       program: PROGRAM_VERSION,
@@ -1109,8 +1181,13 @@ async function init() {
   document.getElementById("saveBtn").textContent = "Save Workout";
 
   render();
+  refreshUnsaved();
 }
 init();
+
+// Re-check when the app comes back to the foreground, and warn on close with unsaved entries.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state) refreshUnsaved(); });
+window.addEventListener("beforeunload", (e) => { if (state && unsavedDays().length) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- History view ----------
 let showingHistory = false;
@@ -1364,12 +1441,14 @@ function renderHistory() {
 }
 
 document.getElementById("historyBtn").onclick = () => {
+  if (!showingHistory && dayHasDraft(activeDay) && !confirm("You have unsaved entries for " + activeDay + ". Open History anyway? (Your entries stay as a draft.)")) return;
   showingHistory = !showingHistory;
   document.getElementById("historyBtn").textContent = showingHistory ? "Back to Log" : "History";
   document.getElementById("tabs").style.display = showingHistory ? "none" : "flex";
   document.getElementById("saveBtn").style.display = showingHistory ? "none" : "block";
 
   if (!showingHistory) { render(); return; }
+  refreshUnsaved();
   renderHistory();
 };
 
